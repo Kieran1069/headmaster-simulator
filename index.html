@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>校长模拟器</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:#0f0f1a;
+  color:#e0d8c8;
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  min-height:100vh;min-height:100dvh;
+  display:flex;justify-content:center;align-items:center;
+  overflow:hidden;
+  user-select:none;-webkit-user-select:none;
+}
+body::before{
+  content:'';position:fixed;top:0;left:0;right:0;bottom:0;
+  background:radial-gradient(ellipse at 50% 0%,#1a1a3e 0%,#0f0f1a 70%);
+  z-index:-1;
+}
+.container{
+  width:100%;max-width:420px;
+  padding:16px;
+  display:flex;flex-direction:column;
+  align-items:center;
+  gap:16px;
+}
+/* 标题 */
+.title-area{text-align:center;margin-top:8px}
+.title-area h1{
+  font-size:28px;font-weight:900;
+  background:linear-gradient(135deg,#c9a84c,#f0d78c,#c9a84c);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+  letter-spacing:4px;
+}
+.sub{font-size:12px;color:#6a6880;margin-top:4px;letter-spacing:2px}
+/* 状态栏 */
+.stats{
+  width:100%;display:flex;gap:8px;
+  background:#1a1a2e;border-radius:12px;padding:12px;
+  border:1px solid #2a2a44;
+}
+.stat{flex:1;text-align:center}
+.stat .label{font-size:10px;color:#6a6880;text-transform:uppercase;letter-spacing:1px}
+.stat .bar-outer{
+  height:6px;background:#2a2a44;border-radius:3px;margin:4px 0;overflow:hidden;
+}
+.stat .bar-inner{
+  height:100%;border-radius:3px;transition:width .5s cubic-bezier(.4,0,.2,1);
+}
+.stat .val{font-size:11px;color:#a09888}
+#bar-prestige .bar-inner{background:linear-gradient(90deg,#c9a84c,#f0d78c)}
+#bar-relation .bar-inner{background:linear-gradient(90deg,#4a9,#6db)}
+#bar-conscience .bar-inner{background:linear-gradient(90deg,#a4d,#c8f)}
+/* 卡片 */
+.card-area{
+  width:100%;perspective:800px;min-height:260px;
+}
+.card{
+  width:100%;background:#1a1a2e;
+  border-radius:16px;padding:24px 20px;
+  border:1px solid #2a2a44;
+  transition:transform .4s,opacity .4s;
+  position:relative;
+}
+.card.fly-out{transform:translateY(-40px) scale(.95);opacity:0}
+.card.fly-in{animation:flyIn .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes flyIn{from{transform:translateY(40px) scale(.95);opacity:0}to{transform:translateY(0) scale(1);opacity:1}}
+.card .round{font-size:11px;color:#c9a84c;letter-spacing:2px;margin-bottom:8px}
+.card .scene{
+  font-size:15px;line-height:1.7;margin-bottom:8px;color:#d8d0c0;
+}
+.card .context{
+  font-size:12px;color:#7a7890;line-height:1.6;margin-bottom:20px;
+  border-left:2px solid #3a3a54;padding-left:10px;
+}
+.choices{display:flex;flex-direction:column;gap:10px}
+.choice-btn{
+  width:100%;padding:14px 16px;
+  background:#22223a;border:1px solid #3a3a5a;border-radius:10px;
+  color:#d0c8b8;font-size:14px;text-align:left;cursor:pointer;
+  transition:all .2s;display:flex;align-items:center;gap:10px;
+  font-family:inherit;
+}
+.choice-btn:active{transform:scale(.97)}
+.choice-btn .letter{
+  width:24px;height:24px;border-radius:6px;
+  background:#2a2a44;display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;color:#c9a84c;flex-shrink:0;
+}
+.choice-btn .desc{flex:1}
+.choice-btn:hover{background:#2a2a48;border-color:#4a4a6a}
+/* 结果提示 */
+.toast{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);
+  padding:12px 24px;border-radius:10px;font-size:14px;font-weight:700;
+  pointer-events:none;z-index:10;opacity:0;transition:opacity .3s;
+}
+.toast.show{opacity:1;animation:toastIn .3s ease-out}
+.toast.good{background:#1a3a2a;color:#6db;border:1px solid #2a5a3a}
+.toast.bad{background:#3a1a1a;color:#e88;border:1px solid #5a2a2a}
+.toast.neutral{background:#2a2a1a;color:#da8;border:1px solid #4a4a2a}
+@keyframes toastIn{from{transform:translate(-50%,-50%) scale(.8);opacity:0}}
+/* 结局 */
+.ending{text-align:center;animation:flyIn .6s cubic-bezier(.34,1.56,.64,1)}
+.ending .rank-icon{font-size:64px;margin-bottom:8px}
+.ending .rank-title{font-size:22px;font-weight:900;margin-bottom:4px}
+.ending .rank-desc{font-size:13px;color:#7a7890;line-height:1.7;margin-bottom:16px}
+.ending .stats-summary{font-size:11px;color:#6a6880;margin-bottom:20px}
+.replay-btn{
+  padding:12px 36px;background:linear-gradient(135deg,#c9a84c,#a08030);
+  border:none;border-radius:10px;color:#1a1a0e;font-size:15px;font-weight:700;
+  cursor:pointer;font-family:inherit;letter-spacing:2px;
+  transition:all .2s;
+}
+.replay-btn:active{transform:scale(.95)}
+.share-btn{
+  padding:10px 28px;background:transparent;border:1px solid #4a4a6a;border-radius:10px;
+  color:#a09888;font-size:13px;cursor:pointer;font-family:inherit;letter-spacing:1px;
+  transition:all .2s;margin-left:10px;
+}
+.share-btn:active{transform:scale(.95);background:#2a2a48}
+.copied{color:#6db!important;border-color:#6db!important}
+/* 使用条款 */
+.footer{text-align:center;margin-top:8px;font-size:11px;color:#4a4860}
+.footer a{color:#6a6880;text-decoration:none;border-bottom:1px dashed #3a3a54}
+.footer a:hover{color:#a09888}
+.modal-overlay{
+  position:fixed;top:0;left:0;right:0;bottom:0;
+  background:rgba(0,0,0,.75);z-index:20;
+  display:flex;align-items:center;justify-content:center;
+  padding:16px;opacity:0;pointer-events:none;transition:opacity .3s;
+}
+.modal-overlay.open{opacity:1;pointer-events:auto}
+.modal-box{
+  background:#1a1a2e;border:1px solid #3a3a5a;border-radius:16px;
+  padding:24px;max-width:420px;width:100%;max-height:80vh;overflow-y:auto;
+  font-size:12px;line-height:1.8;color:#a09888;
+}
+.modal-box h2{font-size:18px;color:#c9a84c;margin-bottom:4px}
+.modal-box .modal-sub{font-size:11px;color:#6a6880;margin-bottom:16px}
+.modal-box p{margin-bottom:10px}
+.modal-box .clause{margin-bottom:10px}
+.modal-box .clause-num{color:#c9a84c;font-weight:700}
+.modal-close{
+  display:block;margin:20px auto 0;padding:8px 24px;
+  background:#2a2a44;border:1px solid #3a3a5a;border-radius:8px;
+  color:#a09888;font-size:12px;cursor:pointer;font-family:inherit;
+}
+/* 涟漪 */
+.ripple{position:absolute;border-radius:50%;background:rgba(201,168,76,.15);transform:scale(0);animation:ripple .6s ease-out;pointer-events:none}
+@keyframes ripple{to{transform:scale(4);opacity:0}}
+</style>
+</head>
+<body>
+<div class="container" id="app"></div>
+<div class="modal-overlay" id="terms-modal" onclick="if(event.target===this)closeTerms()">
+  <div class="modal-box">
+    <h2>📜 隐私声明 & 使用条款</h2>
+    <div class="modal-sub">Privacy Policy & Terms of Service · 最后更新：2026年7月21日</div>
+    <p style="color:#c9a84c;font-weight:700;margin-top:16px">▎隐私声明</p>
+    <div class="clause"><span class="clause-num">信息收集：</span>本模拟器不收集任何个人信息。不要求登录，不使用 Cookie，不埋统计代码。你选了 A、B 还是 C——只有你自己知道。</div>
+    <div class="clause"><span class="clause-num">本地存储：</span>本页面不使用 localStorage、IndexedDB 或任何形式的持久化存储。每次刷新都是全新的校长。</div>
+    <div class="clause"><span class="clause-num">第三方服务：</span>本网站通过 Cloudflare 提供内容分发与 DDoS 防护。Cloudflare 可能收集必要的技术日志（IP 地址、请求时间等），详见 Cloudflare 隐私政策。</div>
+    <div class="clause"><span class="clause-num">数据安全：</span>我们没有服务器数据库，没有用户系统，没有后门。你要担心的不是我们——是校长看到你分享截图。</div>
+    <p style="color:#c9a84c;font-weight:700;margin-top:16px">▎使用条款</p>
+    <div class="clause"><span class="clause-num">第1条</span> 本模拟器纯属虚构。如有雷同——你知道不是巧合。</div>
+    <div class="clause"><span class="clause-num">第2条</span> 使用本模拟器即表示你默认：文中所述乡村小学基础设施问题客观存在。如果你否认，请先出示该校近三年维修台账。</div>
+    <div class="clause"><span class="clause-num">第3条</span> 禁止现任/前任校长于办公时间游玩本模拟器。下班时间可以，但建议先反思为什么你每道题的正确选项都是那个。</div>
+    <div class="clause"><span class="clause-num">第4条</span> 本模拟器不构成法律建议。除非你正好需要法律建议来对付一位拒绝文字沟通、坚持电话训话的校长——那请参见《民法典》第137条。</div>
+    <div class="clause"><span class="clause-num">第5条</span> 游戏结果仅供娱乐。但如果你拿到了「🌿 问心无愧」，我们真诚建议：去考个教师资格证，这行需要你。</div>
+    <div class="clause"><span class="clause-num">第6条</span> 如果你拿到了「💀 孤家寡人」——不意外。绝大多数校长都这样。至少你在游戏里还有重来一次的机会。</div>
+    <div class="clause"><span class="clause-num">第7条</span> 本模拟器版权归开发者所有。分享链接请保持完整，不要删掉使用条款链接，否则校长看不见。</div>
+    <div class="clause"><span class="clause-num">第8条</span> 最终解释权归开发者所有。但如果曹校长本人提出异议——开发者也愿意通过微信文字或电子邮件沟通，通话一事再议。</div>
+    <button class="modal-close" onclick="closeTerms()">我已阅读（吧）</button>
+  </div>
+</div>
+
+<script>
+const SCENARIO_POOL = [
+  {scene:"一位支教大学生发了篇文章，点名批评学校",context:"热水器常年故障、操场多处坑洼、食堂饭菜寡淡——三件事逐条列举，措辞直白。文章被镇上的人转到你手机上，附了一句\"校长你看看这个\"。",choices:[
+    {text:"大怒，联系学生要求立即删除并道歉",effects:{prestige:2,relation:-2,conscience:-2},cls:"bad"},
+    {text:"要求学生打电话来\"说明情况\"",effects:{prestige:3,relation:-2,conscience:-1},cls:"bad"},
+    {text:"趁文章有热度，打报告申请维修经费",effects:{prestige:-1,relation:2,conscience:1},cls:"good"},
+  ]},
+  {scene:"家长群里又炸了——有人拍了食堂饭菜",context:"青菜炒肉片只见青菜不见肉，配文\"娃回来饿得啃馒头\"。家长们越说越激动，开始翻旧账。",choices:[
+    {text:"私聊发照片的家长要求撤回",effects:{prestige:2,relation:-2,conscience:-1},cls:"bad"},
+    {text:"群里回应\"条件有限，互相理解\"",effects:{prestige:1,relation:-2,conscience:0},cls:"bad"},
+    {text:"公开道歉并公布下周菜单改进方案",effects:{prestige:-1,relation:3,conscience:1},cls:"good"},
+  ]},
+  {scene:"那个支教学生回你了——但坚持文字沟通",context:"你说打电话方便，对方说微信文字就行。你说\"这样不正式\"，对方反手留了个邮箱，说文字沟通更规范。",choices:[
+    {text:"通过中间人施压，必须打电话",effects:{prestige:1,relation:-3,conscience:-2},cls:"bad"},
+    {text:"接受现实，用微信文字沟通",effects:{prestige:-2,relation:2,conscience:2},cls:"good"},
+    {text:"搁置处理——你不打电话我就不理你",effects:{prestige:2,relation:-1,conscience:-1},cls:"neutral"},
+  ]},
+  {scene:"县教育局领导说下周路过，顺道来看看",context:"安全台账空了三个月，厕所外墙掉了一大块皮。你现在有两个选择——突击补或者如实见。",choices:[
+    {text:"全教师连夜加班，三天补齐所有材料",effects:{prestige:2,relation:-1,conscience:-1},cls:"neutral"},
+    {text:"不补了，如实汇报真实状况",effects:{prestige:-3,relation:2,conscience:2},cls:"good"},
+    {text:"找个借口取消视察——就说最近流感",effects:{prestige:3,relation:-1,conscience:-2},cls:"bad"},
+  ]},
+  {scene:"有人刷到一条抖音——学校厕所外墙被拍了",context:"学生路过时随手录的，配乐还是伤感BGM。评论区开始有人@教育局官方号。",choices:[
+    {text:"联系平台要求下架，理由侵犯隐私",effects:{prestige:2,relation:-2,conscience:-1},cls:"bad"},
+    {text:"拍一条回应视频，正面说明修缮计划",effects:{prestige:-1,relation:3,conscience:1},cls:"good"},
+    {text:"找村里熟人私下联系博主删除",effects:{prestige:1,relation:0,conscience:-1},cls:"neutral"},
+  ]},
+  {scene:"支教结束了。那个学生临走前当面提了几条建议",context:"操场、热水、食堂，逐条列举。语气客气，但每句话都是在说你治下没做好。办公室里只有你们两个。",choices:[
+    {text:"认真听取，至少落实一项",effects:{prestige:-1,relation:3,conscience:2},cls:"good"},
+    {text:"点头表示记下了，转头锁进抽屉",effects:{prestige:1,relation:0,conscience:-1},cls:"neutral"},
+    {text:"当场反驳：\"你们城里学生不懂基层\"",effects:{prestige:2,relation:-3,conscience:-2},cls:"bad"},
+  ]},
+  {scene:"有老师反映三年级教室墙角电线外皮破了",context:"铜丝露在外面，旁边就是学生座位。修一下要两千块，上个月刚报过一批维修费，再申请怕上头觉得你管理不善。",choices:[
+    {text:"拿胶带缠一下，能撑一阵是一阵",effects:{prestige:1,relation:-1,conscience:-1},cls:"neutral"},
+    {text:"停用教室，紧急报修并全校排查电路",effects:{prestige:-2,relation:2,conscience:2},cls:"good"},
+    {text:"不声张，私下找电工周末来修",effects:{prestige:1,relation:0,conscience:0},cls:"neutral"},
+  ]},
+  {scene:"午饭时一个学生在菜里吃出了苍蝇",context:"孩子当场吐了，吓得直哭。班主任拍了照发到教师群，问\"食堂还能不能管了\"。",choices:[
+    {text:"联系班主任，让别往外传",effects:{prestige:2,relation:-2,conscience:-1},cls:"bad"},
+    {text:"食堂停业整顿三天，全校通报并道歉",effects:{prestige:-1,relation:3,conscience:1},cls:"good"},
+    {text:"跟家长私下赔不是，送箱牛奶了事",effects:{prestige:1,relation:1,conscience:-1},cls:"neutral"},
+  ]},
+  {scene:"有学生吃饭的碗漏水，喝到了洗洁精水",context:"碗叠在一起洗的，上面冲不干净。家长是村里的，电话直接打到办公室骂人。",choices:[
+    {text:"怪洗碗阿姨没洗干净，扣她工资",effects:{prestige:2,relation:-2,conscience:-2},cls:"bad"},
+    {text:"换一批新碗，买个消毒柜",effects:{prestige:-2,relation:3,conscience:2},cls:"good"},
+    {text:"说可能是学生自己碗没洗干净",effects:{prestige:1,relation:-3,conscience:-2},cls:"bad"},
+  ]},
+  {scene:"昨晚暴雨，四年级教室天花板漏了一大片",context:"地上积了水，课本泡坏好几本。天气预报说后天还有雨。",choices:[
+    {text:"拿塑料布盖一下屋顶，撑到暑假",effects:{prestige:1,relation:-2,conscience:-1},cls:"neutral"},
+    {text:"打紧急报告申请屋顶维修，学生暂借隔壁教室",effects:{prestige:-2,relation:3,conscience:2},cls:"good"},
+    {text:"上头有危房改造资金，去走动走动",effects:{prestige:2,relation:0,conscience:-1},cls:"neutral"},
+  ]},
+  {scene:"开学第三周，已经有七个学生报告课桌椅摇晃",context:"螺丝松了没人拧，桌腿歪了没人换。有个学生写字时桌子翻了，摔了一跤，膝盖破了。",choices:[
+    {text:"让各班班主任自己拿螺丝刀修",effects:{prestige:1,relation:-2,conscience:0},cls:"neutral"},
+    {text:"排查全校课桌椅，统一报修更换",effects:{prestige:-1,relation:3,conscience:1},cls:"good"},
+    {text:"不严重就别大惊小怪，农村学校条件就这样",effects:{prestige:2,relation:-2,conscience:-2},cls:"bad"},
+  ]},
+  {scene:"饮水机出来的水有股怪味，学生开始自己带水",context:"滤芯有半年没换了。几个家长私下嘀咕\"学校连干净水都不给娃喝\"。",choices:[
+    {text:"说水源没问题，是学生太娇气",effects:{prestige:2,relation:-3,conscience:-2},cls:"bad"},
+    {text:"请水质检测、换滤芯，结果全校公示",effects:{prestige:-1,relation:3,conscience:2},cls:"good"},
+    {text:"悄悄换滤芯，不提水质的事",effects:{prestige:1,relation:0,conscience:-1},cls:"neutral"},
+  ]},
+];
+
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  return a;
+}
+
+let SCENARIOS=[];
+
+
+const ENDINGS = [
+  {cond:s=>s.conscience>=10, icon:'🌿',title:'问心无愧',desc:'每次选择都站在了对的一边。<br>威望尽失，关系平平，<br>但良心像一盏灯，照亮整间办公室。',color:'#6db'},
+  {cond:s=>s.prestige>=8&&s.relation<=3, icon:'💀',title:'孤家寡人',desc:'你赢了每一场博弈。<br>可办公室外那些曾经敢说真话的人，<br>如今见了你都绕道走。椅子真大，也真冷。',color:'#c9a84c'},
+  {cond:s=>s.conscience<=3&&s.prestige>=5, icon:'🎭',title:'伪君子',desc:'面子上还撑得住，<br>但你心里清楚——<br>那些道貌岸然的决定，午夜梦回时一个都骗不了自己。',color:'#e88'},
+  {cond:s=>s.conscience<=4&&s.relation<=3, icon:'🪦',title:'四面楚歌',desc:'老师不服，家长不信，<br>上头来检查还得连夜补台账。<br>你耗尽了所有人的耐心。',color:'#e66'},
+  {cond:s=>s.prestige<=3&&s.conscience<=4, icon:'🌪️',title:'一地鸡毛',desc:'既没守住权威，也没对得起良心。<br>夹在中间，两头不讨好。<br>这张校长椅，坐着比站着还累。',color:'#e66'},
+  {cond:s=>s.prestige<=4&&s.relation<=4, icon:'🫠',title:'里外不是人',desc:'想强硬，得罪了所有人。<br>想妥协，又没真正妥协到底。<br>最后谁都不拿你当回事。',color:'#da8'},
+  {cond:()=>true, icon:'🤷',title:'庸碌之辈',desc:'不好不坏，无功无过。<br>做了一些对的，也做了一些混的。<br>跟大多数校长一样——就这么凑合着过吧。',color:'#a09888'},
+];
+
+let stats,roundIdx,cardEl;
+const app=document.getElementById('app');
+
+function init(){
+  stats={prestige:3,relation:3,conscience:3};
+  roundIdx=0;
+  SCENARIOS=shuffle(SCENARIO_POOL).slice(0,6);
+  renderTitle();
+  renderCard();
+  updateStats();
+}
+function clamp(v){return Math.max(0,Math.min(10,v))}
+function apply(effects){
+  stats.prestige=clamp(stats.prestige+effects.prestige);
+  stats.relation=clamp(stats.relation+effects.relation);
+  stats.conscience=clamp(stats.conscience+effects.conscience);
+  updateStats();
+}
+function updateStats(){
+  ['prestige','relation','conscience'].forEach(k=>{
+    const inner=document.getElementById(`bar-${k}`);
+    const val=document.getElementById(`val-${k}`);
+    if(inner)inner.style.width=(stats[k]*10)+'%';
+    if(val)val.textContent=stats[k]+'/10';
+  });
+}
+function renderTitle(){
+  app.innerHTML=`
+    <div class="title-area">
+      <h1>校长模拟器</h1>
+      <div class="sub">HEADMASTER SIMULATOR</div>
+    </div>
+    <div class="stats" id="stats-bar">
+      <div class="stat"><div class="label">🏛 威望</div><div class="bar-outer"><div class="bar-inner" id="bar-prestige"></div></div><div class="val" id="val-prestige">3/10</div></div>
+      <div class="stat"><div class="label">💬 关系</div><div class="bar-outer"><div class="bar-inner" id="bar-relation"></div></div><div class="val" id="val-relation">3/10</div></div>
+      <div class="stat"><div class="label">📜 良心</div><div class="bar-outer"><div class="bar-inner" id="bar-conscience"></div></div><div class="val" id="val-conscience">3/10</div></div>
+    </div>
+    <div class="card-area" id="card-area"></div>
+    <div class="toast" id="toast"></div>
+    <div class="footer"><a href="javascript:openTerms()">📜 隐私声明 & 使用条款</a><br><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener" style="font-size:10px">蜀ICP备2026032696号</a></div>
+  `;
+}
+function renderCard(){
+  const area=document.getElementById('card-area');
+  if(!area)return;
+  if(roundIdx>=SCENARIOS.length){renderEnding();return;}
+
+  const s=SCENARIOS[roundIdx];
+  const html=`
+    <div class="card fly-in">
+      <div class="round">第 ${roundIdx+1} 关 / ${SCENARIOS.length}</div>
+      <div class="scene">${s.scene}</div>
+      <div class="context">${s.context}</div>
+      <div class="choices">
+        ${s.choices.map((c,i)=>`
+          <button class="choice-btn" data-idx="${i}">
+            <span class="letter">${String.fromCharCode(65+i)}</span>
+            <span class="desc">${c.text}</span>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  area.innerHTML=html;
+  cardEl=area.querySelector('.card');
+  area.querySelectorAll('.choice-btn').forEach(btn=>{
+    btn.addEventListener('click',()=>{
+      const idx=parseInt(btn.dataset.idx);
+      choose(idx);
+    });
+  });
+}
+function choose(idx){
+  const s=SCENARIOS[roundIdx];
+  const c=s.choices[idx];
+  if(!c)return;
+
+  // 波纹
+  const btn=cardEl.querySelector(`[data-idx="${idx}"]`);
+  const rect=btn.getBoundingClientRect();
+  const ripple=document.createElement('div');
+  ripple.className='ripple';
+  ripple.style.left='50%';ripple.style.top='50%';
+  ripple.style.width=ripple.style.height='40px';
+  btn.appendChild(ripple);
+  setTimeout(()=>ripple.remove(),600);
+
+  // toast
+  const toast=document.getElementById('toast');
+  const e=c.effects;
+  const parts=[];
+  if(e.prestige>0)parts.push(`威望 +${e.prestige}`);
+  else if(e.prestige<0)parts.push(`威望 ${e.prestige}`);
+  if(e.relation>0)parts.push(`关系 +${e.relation}`);
+  else if(e.relation<0)parts.push(`关系 ${e.relation}`);
+  if(e.conscience>0)parts.push(`良心 +${e.conscience}`);
+  else if(e.conscience<0)parts.push(`良心 ${e.conscience}`);
+  toast.textContent=parts.join('  ');
+  toast.className='toast show '+c.cls;
+  setTimeout(()=>toast.classList.remove('show'),1500);
+
+  // 禁用按钮
+  cardEl.querySelectorAll('.choice-btn').forEach(b=>b.disabled=true);
+  apply(c.effects);
+
+  // 下一关
+  setTimeout(()=>{
+    if(cardEl)cardEl.classList.add('fly-out');
+    setTimeout(()=>{
+      roundIdx++;
+      if(roundIdx>=SCENARIOS.length)renderEnding();
+      else renderCard();
+    },400);
+  },800);
+}
+function renderEnding(){
+  const total=stats.prestige+stats.relation+stats.conscience;
+  const ending=ENDINGS.find(e=>e.cond(stats));
+  document.getElementById('card-area').innerHTML=`
+    <div class="ending">
+      <div class="rank-icon">${ending.icon}</div>
+      <div class="rank-title" style="color:${ending.color}">${ending.title}</div>
+      <div class="rank-desc">${ending.desc}</div>
+      <div class="stats-summary">
+        威望 ${stats.prestige} · 关系 ${stats.relation} · 良心 ${stats.conscience} · 总分 ${total}
+      </div>
+      <button class="replay-btn" onclick="location.reload()">再来一局</button>
+      <button class="share-btn" id="share-btn" onclick="shareResult('${ending.icon}','${ending.title}')">📤 分享结果</button>
+    </div>
+  `;
+  document.getElementById('stats-bar').style.opacity='.4';
+  // 隐藏 toast
+  const toast=document.getElementById('toast');
+  if(toast)toast.style.display='none';
+}
+
+init();
+function shareResult(icon,title){
+  const text=`我在「校长模拟器」中获得了 ${icon} ${title}\n你也来试试？https://headmaster.kieranmoreno.online`;
+  if(navigator.share){navigator.share({title:'校长模拟器',text:text}).catch(()=>{})}
+  else{navigator.clipboard.writeText(text).then(()=>{
+    const btn=document.getElementById('share-btn');
+    btn.textContent='✅ 已复制';
+    btn.classList.add('copied');
+    setTimeout(()=>{btn.textContent='📤 分享结果';btn.classList.remove('copied')},2000);
+  }).catch(()=>{
+    const btn=document.getElementById('share-btn');
+    btn.textContent='⚠️ 复制失败，请截图';
+    setTimeout(()=>{btn.textContent='📤 分享结果'},2000);
+  })}
+}
+function openTerms(){document.getElementById('terms-modal').classList.add('open')}
+function closeTerms(){document.getElementById('terms-modal').classList.remove('open')}
+</script>
+</body>
+</html>
